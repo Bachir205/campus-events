@@ -40,6 +40,16 @@ export default function EventScreen() {
     }
   };
 
+  const openInMaps = async () => {
+    // An https link leaves the app: Android hands it to the maps application or to the browser.
+    const query = encodeURIComponent(`${event.place}, DAUST`);
+    try {
+      await Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${query}`);
+    } catch {
+      // No application accepted the link: the user stays on the event.
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: event.title }} />
@@ -62,6 +72,9 @@ export default function EventScreen() {
 
       <Pressable style={styles.secondary} onPress={share}>
         <Text style={styles.secondaryText}>Share</Text>
+      </Pressable>
+      <Pressable style={styles.secondary} onPress={openInMaps}>
+        <Text style={styles.secondaryText}>Open in Maps</Text>
       </Pressable>
     </View>
   );
