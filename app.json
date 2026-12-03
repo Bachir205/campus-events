@@ -12,6 +12,14 @@
     },
     "android": {
       "package": "org.daust.campusevents",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "category": ["BROWSABLE", "DEFAULT"],
+          "data": [{ "scheme": "https", "host": "bachir205.github.io", "pathPrefix": "/events" }],
+          "autoVerify": true
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
