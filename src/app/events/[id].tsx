@@ -32,7 +32,8 @@ export default function EventScreen() {
   const share = async () => {
     // createURL adds what depends on where the app runs: campusevents://events/e2 in the
     // development build, exp://<address>:8081/--/events/e2 in Expo Go.
-    const url = Linking.createURL(`/events/${event.id}`);
+    // The path has no leading slash: with one, the build's link would be campusevents:///events/e2.
+    const url = Linking.createURL(`events/${event.id}`);
     try {
       await Share.share({ message: `${event.title}\n${event.date}\n${url}` });
     } catch {
