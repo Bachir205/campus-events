@@ -1,5 +1,11 @@
 import { Stack } from "expo-router";
 
+// When a link opens the app directly on a screen, the list is placed below it:
+// Back then leads to the list instead of leaving the app.
+export const unstable_settings = {
+  anchor: "index",
+};
+
 export default function RootLayout() {
   return (
     <Stack>
