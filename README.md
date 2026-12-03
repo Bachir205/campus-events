@@ -58,38 +58,47 @@ Notes on the run:
 
 ## Lab 14 — Part B: an https link that opens the app
 
-**Status: not finished.** The app's side is done; the website is written but not published.
+GitHub Pages site: **https://bachir205.github.io** — repository
+[`Bachir205/bachir205.github.io`](https://github.com/Bachir205/bachir205.github.io).
 
-| Step | State |
+| Checkpoint | Result |
 |---|---|
-| 12 — website | Files ready and committed locally (`bachir205.github.io/`). **Not published**: the repository `bachir205.github.io` does not exist on GitHub yet |
-| 13 — the app's statement | Done: `intentFilters` in `app.json`, development build rebuilt and installed |
-| 14 — fingerprint and website's statement | Fingerprint read from the device and written in `.well-known/assetlinks.json`, committed locally. **Not published** |
-| 15 — verify, then open | To do, once the website is published |
-| 16 — observe the failures | To do |
+| 12 — the home page is online, and `/.well-known/assetlinks.json` shows `[]` | **pass** |
+| 13 — with `intentFilters` in the build and an empty statement, the https link opens the **browser** on `404.html` | **pass** |
+| 14 — Google's Digital Asset Links service lists `org.daust.campusevents` and the fingerprint, with no error | **pass** |
+| 15 — after `--re-verify` the state is `verified`, and the https link opens the app on *Career Fair* (app open, and app closed) | **pass** |
 
-GitHub Pages site (once published): `https://bachir205.github.io`
-
-Output of `adb shell pm get-app-links org.daust.campusevents` **before** the website is
-published — the state is not `verified` yet, and the https link opens the browser:
+Output of `adb shell pm get-app-links org.daust.campusevents`:
 
 ```text
 org.daust.campusevents:
-    ID: 52dc511b-e8d8-405a-9550-0d7aef68f584
+    ID: 2ad77573-90a3-4513-af70-307cfa6bab2e
     Signatures: [FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C]
     Domain verification state:
-      bachir205.github.io: 1024
+      bachir205.github.io: verified
 ```
 
-Step 16 table — to fill in after Step 15:
+The link is opened from the computer with the command that plays the role of a tap:
+
+```bash
+adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://bachir205.github.io/events/e2"
+```
+
+### Step 16 — observe the failures
 
 | Experiment | Expected | Result |
 |---|---|---|
-| Change one character of the fingerprint, push, wait a minute, `--re-verify`, `get-app-links` | Not `verified`; the link opens the browser | to do |
-| Restore the fingerprint, push, `--re-verify` | `verified` again | to do |
-| Uninstall the app, tap the link | The browser shows `404.html` | to do |
-| Type the address into Chrome's address bar | The website, even with the app installed | to do |
-| `https://bachir205.github.io/` (outside `/events`) | The website | to do |
+| Change one character of the fingerprint, push, wait a minute, `--re-verify`, `get-app-links` | Not `verified`; the link opens the browser | in progress — see the note |
+| Restore the fingerprint, push, `--re-verify` | `verified` again | in progress |
+| Uninstall the app, tap the link | The browser shows `404.html` | **pass** |
+| Type the address into Chrome's address bar | The website, even with the app installed | **pass** |
+| `https://bachir205.github.io/` (outside `/events`) | The website | **pass** |
+
+Note on the first experiment: one minute is not enough. Android does not read the website
+itself; it asks Google's Digital Asset Links service, which keeps its copy of the statement
+for about one hour (`maxAge` in its answer). 84 seconds after the push, the website already
+served the wrong fingerprint, but Google's service still answered with the old one and the
+state stayed `verified`.
 
 ## Answers to the lab's questions
 
@@ -146,6 +155,13 @@ function is wrapped in `try`/`catch` and returns the link unchanged when anythin
 `intentFilters` are written in `AndroidManifest.xml`, which is part of the native project:
 it is compiled into the build and read by Android at install. The changes of Part A were
 JavaScript, which the development server delivers to the build that is already installed.
+
+**Step 15 — what changed, and where is the result stored?**
+The website changed, not the app: it now publishes `/.well-known/assetlinks.json`, which
+names the package `org.daust.campusevents` and the fingerprint of the key that signed the
+installed build. Android checked this statement and recorded the domain as verified for the
+application. The result is stored on the device, in Android's domain verification state —
+what `pm get-app-links` prints — not in the app and not on the website.
 
 **Stretch — a repeated key.**
 `useLocalSearchParams` returns `string | string[]`: `?register=1&register=1` arrives as the
