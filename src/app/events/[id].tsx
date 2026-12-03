@@ -1,6 +1,7 @@
 import { useState } from "react";
+import * as Linking from "expo-linking";
 import { Link, Stack, useLocalSearchParams } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { findEvent } from "../../events";
 
 export default function EventScreen() {
@@ -28,6 +29,17 @@ export default function EventScreen() {
   // key (which arrives as an array), is treated as no request at all. Only the tap registers.
   const registrationRequested = register === "1";
 
+  const share = async () => {
+    // createURL adds what depends on where the app runs: campusevents://events/e2 in the
+    // development build, exp://<address>:8081/--/events/e2 in Expo Go.
+    const url = Linking.createURL(`/events/${event.id}`);
+    try {
+      await Share.share({ message: `${event.title}\n${event.date}\n${url}` });
+    } catch {
+      // The share sheet could not open: nothing was shared, and there is nothing to undo.
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Stack.Screen options={{ title: event.title }} />
@@ -47,6 +59,10 @@ export default function EventScreen() {
           </Pressable>
         </>
       )}
+
+      <Pressable style={styles.secondary} onPress={share}>
+        <Text style={styles.secondaryText}>Share</Text>
+      </Pressable>
     </View>
   );
 }
@@ -60,4 +76,6 @@ const styles = StyleSheet.create({
   primary: { height: 50, borderRadius: 14, backgroundColor: "#5B5FEF", alignItems: "center", justifyContent: "center", marginTop: 20 },
   primaryText: { color: "white", fontSize: 16, fontWeight: "800" },
   registered: { fontSize: 17, fontWeight: "800", color: "#16794B", marginTop: 20 },
+  secondary: { height: 50, borderRadius: 14, borderWidth: 1.5, borderColor: "#5B5FEF", alignItems: "center", justifyContent: "center", marginTop: 12 },
+  secondaryText: { color: "#5B5FEF", fontSize: 16, fontWeight: "800" },
 });
