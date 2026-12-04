@@ -193,3 +193,117 @@ what `pm get-app-links` prints — not in the app and not on the website.
 `useLocalSearchParams` returns `string | string[]`: `?register=1&register=1` arrives as the
 array `["1", "1"]`. The screen compares with `register === "1"`, so an array, `yes` or any
 other value behaves like no `register` at all.
+
+## Lab 15 — Expo Services
+
+Sources: the Expo documentation and Expo's pricing page only. Pricing page read on
+**4 December 2026**.
+
+### 1.1 The services
+
+| Service | Older name | Problem it solves | Where you use it | Free plan |
+|---|---|---|---|---|
+| Expo Build | EAS Build | Without it I would need Android Studio, and a Mac with Xcode for iOS, to compile and sign the app myself; it builds and signs the binaries in the cloud. | `eas build`, with the profiles of `eas.json`; **Builds** page of the dashboard | 15 Android and 15 iOS builds, low-priority queue |
+| Expo Submit | EAS Submit | Without it I would upload every `.aab` or `.ipa` by hand in Play Console or App Store Connect; it uploads a build to the store with one command. | `eas submit`, with the `submit` profiles of `eas.json`; **Submissions** page of the dashboard | *included* ("Submit to app stores") |
+| Expo Update | EAS Update | Without it every JavaScript fix needs a new build and a new installation; it sends new JavaScript and assets to the apps that are already installed. | `eas update`, the `expo-updates` library, `runtimeVersion` and `updates.url` in `app.json`, `channel` in `eas.json` | Updates to 1,000 monthly active users (100 GiB of bandwidth, 20 GiB of storage) |
+| Expo Workflows | EAS Workflows | Without it I would run builds, updates and submissions by hand, or maintain my own CI server; it runs them automatically, for example on a push. | YAML files in `.eas/workflows/`, `eas workflow:run` | 60 minutes of CI/CD; build jobs use the included builds |
+| Expo Hosting | EAS Hosting | Without it I would need a separate web host for the web version of the app and its API routes; it deploys the web export of an Expo Router project. | `npx expo export --platform web`, then `eas deploy` | 100,000 requests per month, 1,000,000 CPU-ms, 1 GB of storage; no custom domain |
+| Expo Observe | EAS Observe | Without it I only know how fast the app is on my own device during development; it measures startup and rendering times on users' devices in production. | The `expo-observe` library in the root layout, the `eas observe:` commands, the dashboard | 100K events per month, 90 days of data |
+| Expo Insights | EAS Insights | Without it I would have no overview of how many people use each version of the app, or of how my workflows behave over time; it shows these trends in one place. | **Insights** page of the project in the dashboard | *not listed* as a service; "CI/CD Workflows insights" and "Maestro insights" are *not included* |
+| Expo Metadata | EAS Metadata | Without it I would type the store listing (description, keywords, categories) into the store's web forms; it keeps that information in a file and pushes it from the terminal — for the App Store only, not for Google Play. | `store.config.json`, `eas metadata:push` and `eas metadata:pull` | *not listed* |
+| Expo Simulators | EAS Simulator | Without it I need an emulator on my own computer, and a Mac for an iOS Simulator; it runs a remote Android Emulator or iOS Simulator on Expo's servers. | `eas simulator:start` and `eas simulator:stop`; the session's page in the browser | *not included* (simulator minutes: "Coming soon") |
+
+Pages used: [service names](https://docs.expo.dev/eas-to-expo/) ·
+[all services](https://docs.expo.dev/eas/) ·
+[Build](https://docs.expo.dev/build/introduction/) ·
+[Submit](https://docs.expo.dev/deploy/submit-to-app-stores/) ·
+[Update](https://docs.expo.dev/eas-update/introduction/) ·
+[Workflows](https://docs.expo.dev/eas/workflows/introduction/) ·
+[Hosting](https://docs.expo.dev/eas/hosting/introduction/) ·
+[Observe](https://docs.expo.dev/eas/observe/introduction/) ·
+[Insights](https://docs.expo.dev/eas-insights/introduction/) ·
+[Metadata](https://docs.expo.dev/eas/metadata/) ·
+[Simulators](https://docs.expo.dev/eas/simulators/introduction/) ·
+[pricing](https://expo.dev/pricing)
+
+### 1.2 Campus Events examples
+
+- **Update** — The *Career Fair* moves from *Main Hall* to another room the day before. The
+  place is one line of `src/events.ts`: `eas update --channel preview` sends the corrected
+  list to the installed apps, with no new build.
+- **Hosting** — A student without the app who taps `https://bachir205.github.io/events/e2`
+  only gets the `404.html` page. Deploying the web export of Campus Events with `eas deploy`
+  would show the *Career Fair* page in the browser instead.
+- **Workflows** — A file in `.eas/workflows/` publishes an update to the `preview` channel
+  on every push to `main`: a corrected date for the *Hackathon Kick-off* reaches the testers
+  without anyone running `eas update`.
+- **Observe** — `campusevents://events/e3` starts a closed app directly on *Robotics Club
+  Demo*. Observe would measure how long that start takes on students' phones, for the route
+  `events/[id]`, and show whether an update made it slower.
+
+Pages used: [Update](https://docs.expo.dev/eas-update/introduction/) ·
+[Hosting](https://docs.expo.dev/eas/hosting/introduction/) ·
+[Workflows](https://docs.expo.dev/eas/workflows/introduction/) ·
+[Observe](https://docs.expo.dev/eas/observe/introduction/)
+
+### 1.3 The `eas` name
+
+The `eas` command and its subcommands (`eas build`, `eas update`…), the `eas-cli` package,
+the `eas.json` file and the environment variables that start with `EAS_` keep the name. A
+tutorial about *EAS Build* still works because only the names of the products changed: the
+services, the commands and the configuration are the same, and a project needs no change.
+
+Page used: [EAS and Expo service names](https://docs.expo.dev/eas-to-expo/)
+
+### 1.4 Submitting Campus Events to Google Play
+
+Before the first `eas submit`:
+
+- a Google Play Developer account
+- the app created in Google Play Console (*Create app*)
+- a Google Service Account key, uploaded to Expo (dashboard › **Credentials**, or
+  `eas credentials --platform android`), so that Expo Submit can upload in my name
+- `android.package` in `app.json` (`org.daust.campusevents`), and EAS CLI installed and
+  logged in
+- a production build: an `.aab` from `eas build --platform android --profile production`.
+  An `.apk`, such as the `preview` build of this lab, cannot be submitted
+
+What `eas submit` does:
+
+- it lets me choose a build, or takes the latest one, and uploads its `.aab` to Google Play
+  Console with the service account key
+- it places the build on the chosen track; for a new app, the first release goes to the
+  internal testing track
+- it records the submission and its logs on the **Submissions** page of the dashboard
+
+What it does not do, and I must still do in Play Console:
+
+- the store listing: description, screenshots, release notes — Expo Metadata does not
+  manage Google Play either
+- the remaining setup tasks: the app stays a draft until they are complete
+- promoting the release from internal testing to production
+
+Pages used: [Submit to app stores](https://docs.expo.dev/deploy/submit-to-app-stores/) ·
+[Submit to the Google Play Store](https://docs.expo.dev/submit/android/)
+
+### 1.5 Update or new build?
+
+An update can deliver — the native layer of the installed build does not change:
+
+1. Moving the *Career Fair* to another room in `src/events.ts`: the events are JavaScript
+   data.
+2. Changing the list's header title, as Update 1 and Update 2 do: a string in `_layout.tsx`.
+3. Changing the About screen or the text of the registration notice: screens and styles
+   are JavaScript, and they only use native modules that are already in the build.
+
+A new build is needed — the native layer changes:
+
+1. The `intentFilters` for `https://bachir205.github.io/events` (Lab 14, Step 13): they are
+   written in `AndroidManifest.xml` when the native project is generated.
+2. Installing a library with native code, for example `expo-camera` to scan a ticket — or
+   `expo-updates` itself: its native code has to be compiled into the build.
+3. Changing the `scheme`, the `android.package`, the name or the icon of the app, or
+   upgrading the Expo SDK: they are read from `app.json` when the build is made.
+
+Pages used: [Expo Update](https://docs.expo.dev/eas-update/introduction/) ·
+[Runtime versions and updates](https://docs.expo.dev/eas-update/runtime-versions/)
