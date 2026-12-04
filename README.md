@@ -307,3 +307,89 @@ A new build is needed — the native layer changes:
 
 Pages used: [Expo Update](https://docs.expo.dev/eas-update/introduction/) ·
 [Runtime versions and updates](https://docs.expo.dev/eas-update/runtime-versions/)
+
+## Lab 15 — Expo Update on Campus Events
+
+- `expo-updates` is installed with `npx expo install expo-updates`.
+- `app.json` has `"runtimeVersion": { "policy": "appVersion" }` and
+  `"updates": { "url": "https://u.expo.dev/f77d6ac4-1c53-43d5-971d-22dfecbb912b" }`.
+- In `eas.json`, the `preview` profile has `"distribution": "internal"` and
+  `"channel": "preview"`.
+- One build: `eas build --platform android --profile preview`, installed on the Android
+  emulator (Pixel 10 Pro, Android 17).
+- The About screen is `src/app/about.tsx`, reached by the link **About this app** under the
+  list of events.
+
+### Runtime version
+
+- **Its value in my build:** `1.0.0`.
+- **How it was set:** by a policy, not by a fixed value. `eas update:configure` wrote
+  `"runtimeVersion": { "policy": "appVersion" }` in `app.json`: the runtime version is the
+  `version` of the app, `1.0.0`.
+- **If I installed a package with native code and published an update without a new
+  build:** the policy only looks at `version`, so the update would still have the runtime
+  version `1.0.0` and the installed build would accept it. Its JavaScript would then call
+  native code that is not in the build: an error when the app starts or when that code is
+  used, after which `expo-updates` tries to go back to the last update that worked. The
+  right order is a new build with a new `version` first — or the `fingerprint` policy,
+  which changes the runtime version by itself when the native code changes.
+
+Page used: [Runtime versions and updates](https://docs.expo.dev/eas-update/runtime-versions/)
+
+### The updates
+
+| Step | Command | What the app shows |
+|---|---|---|
+| Update 1 | `eas update --channel preview --message "Update 1: list header title" --environment preview` | `Campus Events · Update 1` |
+| Update 2, a mistake | `eas update --channel preview --message "Update 2: title with a typo" --environment preview` | `Campus Evnts · Update 2` |
+| Going back | `eas update:rollback 192f2976-e30a-4073-afa0-8892359c6f15 --message "Go back to Update 1"` | `Campus Events · Update 1` again |
+
+Going back needed no code. `eas update:rollback`, given the group of Update 2, publishes
+again the update that came before it — Update 1 — as a new update, with a new id. The
+other kind of rollback, to the embedded update, would have brought back the title
+`Campus Events` of the build.
+
+Page used: [Rollbacks](https://docs.expo.dev/eas-update/rollbacks/)
+
+### The About screen
+
+| Before any update | After Update 1 | After going back |
+|---|---|---|
+| ![About screen before any update: running the code embedded in the build](docs/lab15/about-1-before-any-update.png) | ![About screen after Update 1: update id 01a240ed](docs/lab15/about-2-after-update-1.png) | ![About screen after going back: update id 01a240f0](docs/lab15/about-3-after-going-back.png) |
+| Embedded code | Update id `01a240ed-5d80-7757-a41e-9bf409be26f0` | A new update id, `01a240f0-bc6c-7231-bae7-c8b6e060179b` |
+
+### Update history of the `preview` branch
+
+`eas update:list --branch preview`, most recent first:
+
+```text
+"Go back to Update 1"           group 3e1e1532-4619-4c5d-9c9f-d40c3cad2787   runtime 1.0.0   android
+"Update 2: title with a typo"   group 192f2976-e30a-4073-afa0-8892359c6f15   runtime 1.0.0   android
+"Update 1: list header title"   group 76b2fb3c-87c9-44c2-aa38-133aed2c0e8b   runtime 1.0.0   android
+```
+
+**To add:** the screenshot of this history in the Expo dashboard
+(https://expo.dev/accounts/bachir205/projects/campus-events/updates).
+
+### Verify on a device
+
+Done on 4 December 2026 with the preview build on the emulator, the development server
+stopped.
+
+| Check | Expected | Result |
+|---|---|---|
+| Open the preview build, development server **stopped** | The app opens: it does not need your computer | **pass** |
+| About screen, before any update | Updates enabled, channel `preview`, the runtime version, *Running the code embedded in the build* | **pass** |
+| Publish Update 1, then close and reopen the app (up to twice) | Title `Campus Events · Update 1`; the About screen shows an id and a date | **pass** — at the second reopening |
+| Publish Update 2, close and reopen | Title `Campus Evnts · Update 2` | **pass** |
+| Go back, close and reopen | Title `Campus Events · Update 1` again; the About screen shows a **new** id | **pass** — at the second reopening |
+| Count your builds of Campus Events on the Expo dashboard | One build for this lab | **pass** — one build, counted with `eas build:list` |
+
+### Stretch — show the update in the app
+
+The list uses the `useUpdates()` hook: when an update has been downloaded
+(`isUpdatePending`), it shows *A new version is available* with a **Restart** button, which
+calls `Updates.reloadAsync()`. After Update 2 was published, the banner appeared at the
+first reopening, and **Restart** switched the app to Update 2 without closing it.
+
+![The list with the banner "A new version is available" and its Restart button](docs/lab15/stretch-new-version-banner.png)
