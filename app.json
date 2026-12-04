@@ -3,6 +3,13 @@
     "name": "Campus Events",
     "slug": "campus-events",
     "version": "1.0.0",
+    "owner": "bachir205",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/f77d6ac4-1c53-43d5-971d-22dfecbb912b"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "campusevents",
@@ -46,6 +53,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f77d6ac4-1c53-43d5-971d-22dfecbb912b"
+      }
     }
   }
 }
