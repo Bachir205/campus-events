@@ -61,6 +61,9 @@ Notes on the run:
 GitHub Pages site: **https://bachir205.github.io** — repository
 [`Bachir205/bachir205.github.io`](https://github.com/Bachir205/bachir205.github.io).
 
+Tested on 3 and 4 December 2026 with the development build on the same emulator
+(Android 17, Google Play system image).
+
 | Checkpoint | Result |
 |---|---|
 | 12 — the home page is online, and `/.well-known/assetlinks.json` shows `[]` | **pass** |
@@ -68,7 +71,7 @@ GitHub Pages site: **https://bachir205.github.io** — repository
 | 14 — Google's Digital Asset Links service lists `org.daust.campusevents` and the fingerprint, with no error | **pass** |
 | 15 — after `--re-verify` the state is `verified`, and the https link opens the app on *Career Fair* (app open, and app closed) | **pass** |
 
-Output of `adb shell pm get-app-links org.daust.campusevents`:
+Output of `adb shell pm get-app-links org.daust.campusevents` (final state):
 
 ```text
 org.daust.campusevents:
@@ -84,21 +87,43 @@ The link is opened from the computer with the command that plays the role of a t
 adb shell am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "https://bachir205.github.io/events/e2"
 ```
 
+A real tap works too: the same address received in the emulator's Messages application
+opens the app on *Career Fair*.
+
 ### Step 16 — observe the failures
 
 | Experiment | Expected | Result |
 |---|---|---|
-| Change one character of the fingerprint, push, wait a minute, `--re-verify`, `get-app-links` | Not `verified`; the link opens the browser | in progress — see the note |
-| Restore the fingerprint, push, `--re-verify` | `verified` again | in progress |
+| Change one character of the fingerprint, push, wait a minute, `--re-verify`, `get-app-links` | Not `verified`; the link opens the browser | **pass** — state `1024`, the browser opens on `404.html`; see the notes |
+| Restore the fingerprint, push, `--re-verify` | `verified` again | **pass** — see the notes |
 | Uninstall the app, tap the link | The browser shows `404.html` | **pass** |
 | Type the address into Chrome's address bar | The website, even with the app installed | **pass** |
 | `https://bachir205.github.io/` (outside `/events`) | The website | **pass** |
 
-Note on the first experiment: one minute is not enough. Android does not read the website
-itself; it asks Google's Digital Asset Links service, which keeps its copy of the statement
-for about one hour (`maxAge` in its answer). 84 seconds after the push, the website already
-served the wrong fingerprint, but Google's service still answered with the old one and the
-state stayed `verified`.
+The final state is `verified`, and the https link opens the app again.
+
+State observed with the wrong fingerprint on the website:
+
+```text
+org.daust.campusevents:
+    ID: 2ad77573-90a3-4513-af70-307cfa6bab2e
+    Signatures: [FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C]
+    Domain verification state:
+      bachir205.github.io: 1024
+```
+
+Notes — the first two experiments needed more than the lab describes:
+
+- **One minute is not enough.** The website served the wrong fingerprint 20 seconds after the
+  push, but the device does not read the website: it asks Google's Digital Asset Links
+  service, which keeps its copy of the statement for about an hour (`maxAge` in its answer).
+  Google's service started to answer with the wrong fingerprint about 40 minutes after the
+  push, and with the restored one about 20 minutes after the second push.
+- **`--re-verify` alone did not withdraw the verification.** While Google's service already
+  reported the mismatch, the domain stayed `verified` after several `--re-verify`. It became
+  `1024` only after resetting the state first, as Android's documentation describes:
+  `adb shell pm set-app-links --package org.daust.campusevents 0 all`, then `--re-verify`.
+  Going back from `1024` to `verified` needed only `--re-verify`.
 
 ## Answers to the lab's questions
 
@@ -140,11 +165,12 @@ produced `campusevents://events/e2`, because this Expo Go reports the execution 
 `bare` and `createURL` then uses the app's scheme. Expo Go cannot open that link.
 
 **Step 8 — is the development build's link clickable in WhatsApp?**
-It should not be: messaging applications turn `https://` addresses into links, not the
-scheme of an application they do not know, so `campusevents://events/e2` stays plain text.
-(Still to confirm on a phone: the emulator has no WhatsApp.) A real application shares an
-`https://` address of its own website, which opens the app when it is installed and the
-website otherwise — Part B.
+No. Messaging applications turn `https://` addresses into links, not the scheme of an
+application they do not know. The emulator has no WhatsApp, so I tried it in its Messages
+application: `campusevents://events/e2` stays plain text and a tap does nothing, while
+`https://bachir205.github.io/events/e2` is underlined and a tap opens the app. A real
+application shares an `https://` address of its own website, which opens the app when it is
+installed and the website otherwise — Part B.
 
 **Step 10 — what if `redirectSystemPath` threw an error?**
 It runs before any screen exists, so no screen could catch the error or show a message: a
